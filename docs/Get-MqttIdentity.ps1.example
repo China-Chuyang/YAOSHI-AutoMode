@@ -1,0 +1,2 @@
+param([string]$BridgePath)
+throw 'Configure a device-local MQTT identity provider. Do not hard-code or publish credentials.'
