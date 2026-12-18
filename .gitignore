@@ -1,0 +1,34 @@
+# Local runtime and user data
+games.json
+runtime-state.json
+daemon.pid
+logs/
+*.log
+*.tmp
+*.bak
+
+# Captures and proprietary vendor files
+*.pcap
+*.pcapng
+GCUBridge.exe
+GCUService.exe
+ACPIDriverDll.dll
+UEFI_Firmware.dll
+*.dmp
+
+# Build output
+*.exe
+bin/
+obj/
+
+# Local archives and OS/editor files
+*.zip
+.DS_Store
+Thumbs.db
+.vs/
+
+# Device-local MQTT authentication provider and credentials (never commit)
+private/
+secrets/
+*.secret
+*.credentials
