@@ -1,0 +1,50 @@
+name: Windows validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate example JSON
+        shell: pwsh
+        run: |
+          Get-Content config/games.example.json -Raw | ConvertFrom-Json -ErrorAction Stop | Out-Null
+
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $files = @(
+            'src/YAOSHI-AutoMode.ps1',
+            'src/YAOSHI-AutoMode-Auto.ps1',
+            'src/Scan-Games.ps1',
+            'installer/Install.ps1',
+            'installer/Uninstall.ps1',
+            'tools/Build-Tray.ps1'
+          )
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | Format-List
+              throw "PowerShell parse errors in $file"
+            }
+          }
+
+      - name: Build native tray host
+        shell: powershell
+        run: |
+          .\tools\Build-Tray.ps1 -OutputPath .\YAOSHI-Tray-GameScan.exe
+
+      - name: Upload tray build
+        uses: actions/upload-artifact@v4
+        with:
+          name: YAOSHI-Tray-GameScan
+          path: YAOSHI-Tray-GameScan.exe
+          if-no-files-found: error
