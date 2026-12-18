@@ -1,4 +1,4 @@
-<#
+﻿<#
 YAOSHI-AutoMode.ps1
 Experimental mode switcher for MECHREVO YAOSHI / M6RP55xx.
 Version 3 validates SUBACK and requests a fresh read-only status snapshot.
