@@ -39,9 +39,9 @@ $required = @(
     (Join-Path $repoRoot 'src\YAOSHI-AutoMode-Auto.ps1'),
     (Join-Path $repoRoot 'src\Scan-Games.ps1'),
     (Join-Path $repoRoot 'src\YAOSHI-Tray.cs'),
-    (Join-Path $repoRoot 'assets\YAOSHI.ico'),
     (Join-Path $repoRoot 'config\games.example.json'),
-    (Join-Path $repoRoot 'docs\MQTT-AUTH-PROVIDER.md')
+    (Join-Path $repoRoot 'docs\MQTT-AUTH-PROVIDER.md'),
+    (Join-Path $repoRoot 'docs\Get-MqttIdentity.ps1.example')
 )
 foreach ($f in $required) { if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { throw "Required package file missing: $f" } }
 
@@ -72,7 +72,9 @@ if (Test-Path -LiteralPath $daemonPidPath) {
 Copy-Item -LiteralPath (Join-Path $repoRoot 'src\YAOSHI-AutoMode.ps1') -Destination (Join-Path $installDir 'YAOSHI-AutoMode.ps1') -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot 'src\YAOSHI-AutoMode-Auto.ps1') -Destination (Join-Path $installDir 'YAOSHI-AutoMode-Auto.ps1') -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot 'src\Scan-Games.ps1') -Destination (Join-Path $installDir 'Scan-Games.ps1') -Force
-Copy-Item -LiteralPath (Join-Path $repoRoot 'assets\YAOSHI.ico') -Destination (Join-Path $installDir 'YAOSHI.ico') -Force
+if (Test-Path -LiteralPath (Join-Path $repoRoot 'assets\YAOSHI.ico')) {
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'assets\YAOSHI.ico') -Destination (Join-Path $installDir 'YAOSHI.ico') -Force
+}
 New-Item -ItemType Directory -Path (Join-Path $installDir 'docs') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $repoRoot 'docs\MQTT-AUTH-PROVIDER.md') -Destination (Join-Path $installDir 'docs\MQTT-AUTH-PROVIDER.md') -Force
 Copy-Item -LiteralPath (Join-Path $repoRoot 'docs\Get-MqttIdentity.ps1.example') -Destination (Join-Path $installDir 'docs\Get-MqttIdentity.ps1.example') -Force
