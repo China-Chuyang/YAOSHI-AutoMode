@@ -51,7 +51,11 @@
 %LOCALAPPDATA%\YAOSHI-AutoMode
 ```
 
-## MQTT 本机身份提供程序（必读）\n\n公开版本有意省略设备特定的 MQTT 认证提取实现，以免将可能被多个设备共用的本机服务凭据公开。模式切换命令在没有本机身份提供程序时会安全失败，不会发送控制命令。请阅读 [MQTT-AUTH-PROVIDER.md](docs/MQTT-AUTH-PROVIDER.md)。不要将该文件或任何凭据提交到 GitHub。\n\n## 手动模式切换
+## MQTT 本机身份提供程序（必读）
+
+公开版本有意省略设备特定的 MQTT 认证提取实现，以免将可能被多个设备共用的本机服务凭据公开。模式切换命令在没有本机身份提供程序时会安全失败，不会发送控制命令。请阅读 [MQTT-AUTH-PROVIDER.md](docs/MQTT-AUTH-PROVIDER.md)。不要将该文件或任何凭据提交到 GitHub。
+
+## 手动模式切换
 
 打开 PowerShell：
 
