@@ -100,13 +100,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$dir\YAOSHI-AutoMode.ps
 .\tools\Build-Tray.ps1 -OutputPath .\YAOSHI-Tray-GameScan.exe
 ```
 
-构建会使用 `Framework64` 的编译器和同目录程序集（若没有则回退到 `Framework`），避免混合 32/64 位 Framework 引用造成 `CS1703`。
+构建会使用 `Framework64` 的编译器和同目录程序集（若没有则回退到 `Framework`），避免混合 32/64 位 Framework 引用造成 `CS1703`。自定义 `assets/YAOSHI.ico` 为可选项；未提供时使用 Windows 默认图标。
 
 ## 目录结构
 
 ```text
 src/        模式切换器、后台守护程序、游戏扫描器、C# 托盘程序
-assets/     托盘图标
+assets/     可选图标资源（缺省时使用 Windows 系统图标）
 config/     示例配置（不含用户游戏清单）
 installer/  安装、卸载及无窗口启动脚本
 tools/      托盘程序构建脚本
