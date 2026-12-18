@@ -1,0 +1,18 @@
+{
+  "PollSeconds": 2,
+  "AutoDiscovery": {
+    "Enabled": true,
+    "ScanIntervalMinutes": 30,
+    "AutoEnableFromLaunchers": false,
+    "AutoEnableFromCommonFolders": false,
+    "SearchRoots": []
+  },
+  "Games": [
+    {
+      "Name": "Example Game",
+      "ProcessName": "ExampleGame-Win64-Shipping.exe",
+      "Enabled": false,
+      "Source": "Manual"
+    }
+  ]
+}
