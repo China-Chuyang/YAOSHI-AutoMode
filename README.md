@@ -21,7 +21,7 @@
 ## 安全与限制
 
 - 通过 `127.0.0.1:13688` 连接本机 GCUBridge；项目不会主动访问外部服务器。
-- 用户名和密码不会写入配置或日志；切换脚本在运行时从本机已安装的 `GCUBridge.exe` 中读取厂商内置身份标记并在内存中组合连接凭据。
+- 公开源码不包含厂商 MQTT 凭据，也不包含从 `GCUBridge.exe` 提取认证信息的实现。首次连接前，用户必须自行配置设备本地的 `private\\Get-MqttIdentity.ps1` 提供程序；该目录已加入 `.gitignore`，严禁提交或分享。具体接口见 `docs/MQTT-AUTH-PROVIDER.md`。用户名、密码不得写入配置或日志。
 - 绝不写 EC 寄存器、BIOS 变量或控制中心配置文件。性能模式通过 GCUBridge 的 `Fan/Control` 消息请求，由官方控制中心服务处理。
 - GCUBridge 在部分安装中会监听 `0.0.0.0:13688`；请勿配置路由器端口转发或主动将该端口暴露到局域网/公网。按需使用 Windows 防火墙限制非本机访问。
 - 不要公开原始 `.pcap` / `.pcapng` 抓包、GCUBridge/GCUService/ACPIDriverDll 等厂商二进制、个人 `games.json`、日志、`runtime-state.json` 或设备序列号。
@@ -51,7 +51,7 @@
 %LOCALAPPDATA%\YAOSHI-AutoMode
 ```
 
-## 手动模式切换
+## MQTT 本机身份提供程序（必读）\n\n公开版本有意省略设备特定的 MQTT 认证提取实现，以免将可能被多个设备共用的本机服务凭据公开。模式切换命令在没有本机身份提供程序时会安全失败，不会发送控制命令。请阅读 [MQTT-AUTH-PROVIDER.md](docs/MQTT-AUTH-PROVIDER.md)。不要将该文件或任何凭据提交到 GitHub。\n\n## 手动模式切换
 
 打开 PowerShell：
 
