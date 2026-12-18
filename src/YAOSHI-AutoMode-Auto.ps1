@@ -1,4 +1,4 @@
-<#
+﻿<#
 YAOSHI Auto Mode - automatic game mode controller
 Designed for Windows PowerShell 5.1 and the user's verified GCUBridge v3 switcher.
 
