@@ -13,7 +13,7 @@
   - `turbo` → `OPERATING_TURBO_MODE`，`OperatingMode=2`
 - 进程白名单监控：第一个受管游戏启动时保存原模式并切到狂暴；所有受管游戏退出后恢复原模式。
 - `runtime-state.json` 保存恢复状态，避免后台重启后丢失待恢复模式。
-- 原生 Windows 系统托盘程序：无控制台窗口/任务栏按钮，可手动扫描游戏、控制监控、切换模式、打开配置和日志。
+- 原生 Windows 系统托盘程序：无控制台窗口/任务栏按钮，可扫描并勾选要加入自动检测的应用程序、暂停/恢复自动模式切换、手动切换模式、打开配置和日志。
 - 游戏库扫描：Steam app manifests、Epic `.item` manifests、常见固定盘游戏目录和用户配置的 `SearchRoots`。
 - 扫描时按进程名去重并保留已存在游戏的 `Enabled` 状态。
 - 扫描后后台监控进程会检测 `games.json` 修改并热加载名单。
@@ -43,7 +43,7 @@
 3. 进入 `installer` 文件夹，双击 `Install.bat`。
 4. 安装器会使用当前系统同一 Framework 目录中的 `csc.exe` 和 DLL 编译原生托盘程序，复制运行脚本到 `%LOCALAPPDATA%\YAOSHI-AutoMode`，注册当前用户登录任务并启动。
 5. 首次安装时从 `config/games.example.json` 创建 `games.json`。更新时会保留已有的 `games.json` 和日志。
-6. 右键通知区域 YAOSHI 图标，使用“手动检测本地新安装游戏”或“手动切换性能模式”。
+6. 右键通知区域 YAOSHI 图标，使用“扫描并选择要添加的应用程序”勾选需要监控的游戏，或点击“停止程序（暂停自动切换）”暂停自动切换。暂停时后台会先尝试恢复游戏前性能模式；再次点击可恢复自动切换。
 
 安装目录：
 
