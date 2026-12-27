@@ -480,9 +480,9 @@ namespace YaoshiAutoMode
             {
                 JavaScriptSerializer serializer = new JavaScriptSerializer();
                 Dictionary<string, object> rootObject = serializer.DeserializeObject(File.ReadAllText(configPath, System.Text.Encoding.UTF8)) as Dictionary<string, object>;
-                if (rootObject == null) throw new InvalidDataException("games.json 格式无效。");
+                if (rootObject == null) throw new InvalidDataException("games.json \u683c\u5f0f\u65e0\u6548\u3002");
                 ArrayList games = rootObject["Games"] as ArrayList;
-                if (games == null) throw new InvalidDataException("games.json 的 Games 数组无效。");
+                if (games == null) throw new InvalidDataException("games.json \u7684 Games \u6570\u7ec4\u65e0\u6548\u3002");
                 List<Dictionary<string, object>> found = new List<Dictionary<string, object>>();
                 foreach (object item in games)
                 {
@@ -492,7 +492,7 @@ namespace YaoshiAutoMode
                 }
                 if (found.Count == 0)
                 {
-                    MessageBox.Show("没有发现可添加的应用程序。", "YAOSHI Auto Mode", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("\u6ca1\u6709\u53d1\u73b0\u53ef\u6dfb\u52a0\u7684\u5e94\u7528\u7a0b\u5e8f\u3002", "YAOSHI Auto Mode", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
                 using (Form form = new Form())
@@ -501,21 +501,21 @@ namespace YaoshiAutoMode
                 using (Button save = new Button())
                 using (Button cancel = new Button())
                 {
-                    form.Text = "选择要添加到自动检测的应用程序";
+                    form.Text = "\u9009\u62e9\u8981\u6dfb\u52a0\u5230\u81ea\u52a8\u68c0\u6d4b\u7684\u5e94\u7528\u7a0b\u5e8f";
                     form.Width = 650; form.Height = 520; form.StartPosition = FormStartPosition.CenterScreen;
-                    hint.Text = "勾选要监控的程序，点击“保存选择”。取消勾选会停用对应扫描发现项。";
+                    hint.Text = "\u52fe\u9009\u8981\u76d1\u63a7\u7684\u7a0b\u5e8f\uff0c\u70b9\u51fb\u201c\u4fdd\u5b58\u9009\u62e9\u201d\u3002\u53d6\u6d88\u52fe\u9009\u4f1a\u505c\u7528\u5bf9\u5e94\u626b\u63cf\u53d1\u73b0\u9879\u3002";
                     hint.SetBounds(12, 12, 610, 42);
                     list.SetBounds(12, 60, 610, 370); list.CheckOnClick = true;
                     foreach (Dictionary<string, object> game in found)
                     {
-                        string name = Convert.ToString(game.ContainsKey("Name") ? game["Name"] : "未知应用");
+                        string name = Convert.ToString(game.ContainsKey("Name") ? game["Name"] : "\u672a\u77e5\u5e94\u7528");
                         string process = Convert.ToString(game.ContainsKey("ProcessName") ? game["ProcessName"] : "");
                         string path = Convert.ToString(game.ContainsKey("InstallDir") ? game["InstallDir"] : "");
                         bool enabled = game.ContainsKey("Enabled") && Convert.ToBoolean(game["Enabled"]);
-                        list.Items.Add(new GameChoice(game, name + " [" + process + "] — " + path), enabled);
+                        list.Items.Add(new GameChoice(game, name + " [" + process + "] \u2014 " + path), enabled);
                     }
-                    save.Text = "保存选择"; save.SetBounds(402, 440, 100, 30); save.DialogResult = DialogResult.OK;
-                    cancel.Text = "取消"; cancel.SetBounds(512, 440, 100, 30); cancel.DialogResult = DialogResult.Cancel;
+                    save.Text = "\u4fdd\u5b58\u9009\u62e9"; save.SetBounds(402, 440, 100, 30); save.DialogResult = DialogResult.OK;
+                    cancel.Text = "\u53d6\u6d88"; cancel.SetBounds(512, 440, 100, 30); cancel.DialogResult = DialogResult.Cancel;
                     form.Controls.Add(hint); form.Controls.Add(list); form.Controls.Add(save); form.Controls.Add(cancel);
                     form.AcceptButton = save; form.CancelButton = cancel;
                     if (form.ShowDialog() != DialogResult.OK) return;
@@ -531,14 +531,14 @@ namespace YaoshiAutoMode
                 if (File.Exists(configPath)) File.Replace(temp, configPath, null); else File.Move(temp, configPath);
                 Log("Saved application selection from tray dialog.");
                 notify.BalloonTipTitle = "YAOSHI Auto Mode";
-                notify.BalloonTipText = "应用程序选择已保存，后台监控将自动重新加载名单。";
+                notify.BalloonTipText = "\u5e94\u7528\u7a0b\u5e8f\u9009\u62e9\u5df2\u4fdd\u5b58\uff0c\u540e\u53f0\u76d1\u63a7\u5c06\u81ea\u52a8\u91cd\u65b0\u52a0\u8f7d\u540d\u5355\u3002";
                 notify.BalloonTipIcon = ToolTipIcon.Info;
                 notify.ShowBalloonTip(2500);
             }
             catch (Exception ex)
             {
                 Log("Could not save discovered application selection: " + ex.Message);
-                MessageBox.Show("读取或保存应用程序名单失败：" + ex.Message, "YAOSHI Auto Mode", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("\u8bfb\u53d6\u6216\u4fdd\u5b58\u5e94\u7528\u7a0b\u5e8f\u540d\u5355\u5931\u8d25\uff1a" + ex.Message, "YAOSHI Auto Mode", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
