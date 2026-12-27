@@ -23,6 +23,7 @@ namespace YaoshiAutoMode
         private readonly string configPath;
         private readonly string statePath;
         private readonly string pidPath;
+        private readonly string pausePath;
         private readonly string psPath;
         private readonly NotifyIcon notify;
         private readonly ContextMenuStrip menu;
@@ -55,6 +56,8 @@ namespace YaoshiAutoMode
             configPath = Path.Combine(root, "games.json");
             statePath = Path.Combine(root, "runtime-state.json");
             pidPath = Path.Combine(root, "daemon.pid");
+            pausePath = Path.Combine(root, "pause.flag");
+            paused = File.Exists(pausePath);
             psPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
             Directory.CreateDirectory(logDir);
 
@@ -72,7 +75,7 @@ namespace YaoshiAutoMode
             menu.Items.Add(statusItem);
             menu.Items.Add(new ToolStripSeparator());
 
-            toggleItem = new ToolStripMenuItem("\u6682\u505c\u81ea\u52a8\u68c0\u6d4b");
+            toggleItem = new ToolStripMenuItem("\u505c\u6b62\u7a0b\u5e8f (\u6682\u505c\u81ea\u52a8\u5207\u6362)");
             toggleItem.Click += delegate { ToggleMonitor(); };
             menu.Items.Add(toggleItem);
 
@@ -83,7 +86,7 @@ namespace YaoshiAutoMode
             scanWorker = new BackgroundWorker();
             scanWorker.DoWork += ScanWorkerDoWork;
             scanWorker.RunWorkerCompleted += ScanWorkerCompleted;
-            scanNowItem = new ToolStripMenuItem("\u624b\u52a8\u68c0\u6d4b\u672c\u5730\u65b0\u5b89\u88c5\u6e38\u620f");
+            scanNowItem = new ToolStripMenuItem("\u626b\u63cf\u5e76\u9009\u62e9\u8981\u6dfb\u52a0\u7684\u5e94\u7528\u7a0b\u5e8f");
             scanNowItem.Click += delegate { ScanGamesNow(); };
             menu.Items.Add(scanNowItem);
             menu.Items.Add(new ToolStripSeparator());
@@ -295,25 +298,34 @@ namespace YaoshiAutoMode
 
         private void ToggleMonitor()
         {
-            if (IsDaemonRunning())
+            try
             {
-                if (!ConfirmSafeToStop()) return;
-                StopDaemon();
-                paused = true;
-                Log("Monitor paused from tray menu.");
+                if (!paused)
+                {
+                    File.WriteAllText(pausePath, DateTime.Now.ToString("o"), System.Text.Encoding.UTF8);
+                    paused = true;
+                    Log("Automatic mode switching paused; daemon will restore the saved pre-game mode before suspending.");
+                }
+                else
+                {
+                    try { if (File.Exists(pausePath)) File.Delete(pausePath); } catch { }
+                    paused = false;
+                    if (!IsDaemonRunning()) StartDaemon();
+                    Log("Automatic mode switching resumed.");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                paused = false;
-                StartDaemon();
+                Log("Could not change pause state: " + ex.Message);
+                MessageBox.Show(ex.Message, "YAOSHI Auto Mode", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             UpdateStatus();
         }
 
         private void RestartMonitor()
         {
-            if (!ConfirmSafeToStop()) return;
             StopDaemon();
+            try { if (File.Exists(pausePath)) File.Delete(pausePath); } catch { }
             paused = false;
             StartDaemon();
             UpdateStatus();
@@ -347,7 +359,7 @@ namespace YaoshiAutoMode
             if (manual)
             {
                 scanNowItem.Enabled = false;
-                scanNowItem.Text = "\u6b63\u5728\u626b\u63cf\u672c\u5730\u6e38\u620f\u5e93...";
+                scanNowItem.Text = "\u626b\u63cf\u5e76\u9009\u62e9\u8981\u6dfb\u52a0\u7684\u5e94\u7528\u7a0b\u5e8f";
                 Log("Manual local game discovery scan requested from tray menu.");
             }
             else
@@ -361,7 +373,7 @@ namespace YaoshiAutoMode
             catch (Exception ex)
             {
                 scanNowItem.Enabled = true;
-                scanNowItem.Text = "\u624b\u52a8\u68c0\u6d4b\u672c\u5730\u65b0\u5b89\u88c5\u6e38\u620f";
+                scanNowItem.Text = "\u626b\u63cf\u5e76\u9009\u62e9\u8981\u6dfb\u52a0\u7684\u5e94\u7528\u7a0b\u5e8f";
                 Log("Could not start game scan: " + ex.Message);
                 if (manual) MessageBox.Show(ex.Message, "YAOSHI Auto Mode", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
@@ -420,7 +432,7 @@ namespace YaoshiAutoMode
             bool manual = pendingManualScan;
             pendingManualScan = false;
             scanNowItem.Enabled = true;
-            scanNowItem.Text = "\u624b\u52a8\u68c0\u6d4b\u672c\u5730\u65b0\u5b89\u88c5\u6e38\u620f";
+            scanNowItem.Text = "\u626b\u63cf\u5e76\u9009\u62e9\u8981\u6dfb\u52a0\u7684\u5e94\u7528\u7a0b\u5e8f";
             LoadAutoScanSettings();
             nextAutoScanAt = autoScanEnabled ? DateTime.Now.AddMinutes(autoScanIntervalMinutes) : DateTime.MaxValue;
             if (e.Error != null)
@@ -446,6 +458,7 @@ namespace YaoshiAutoMode
                     notify.BalloonTipText = summary;
                     notify.BalloonTipIcon = ToolTipIcon.Info;
                     notify.ShowBalloonTip(4500);
+                    ShowDiscoveredGames();
                 }
             }
             else
@@ -459,6 +472,82 @@ namespace YaoshiAutoMode
                     notify.ShowBalloonTip(3500);
                 }
             }
+        }
+
+        private void ShowDiscoveredGames()
+        {
+            try
+            {
+                JavaScriptSerializer serializer = new JavaScriptSerializer();
+                Dictionary<string, object> rootObject = serializer.DeserializeObject(File.ReadAllText(configPath, System.Text.Encoding.UTF8)) as Dictionary<string, object>;
+                if (rootObject == null) throw new InvalidDataException("games.json 格式无效。");
+                ArrayList games = rootObject["Games"] as ArrayList;
+                if (games == null) throw new InvalidDataException("games.json 的 Games 数组无效。");
+                List<Dictionary<string, object>> found = new List<Dictionary<string, object>>();
+                foreach (object item in games)
+                {
+                    Dictionary<string, object> game = item as Dictionary<string, object>;
+                    object flag;
+                    if (game != null && game.TryGetValue("AutoDiscovered", out flag) && Convert.ToBoolean(flag)) found.Add(game);
+                }
+                if (found.Count == 0)
+                {
+                    MessageBox.Show("没有发现可添加的应用程序。", "YAOSHI Auto Mode", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                using (Form form = new Form())
+                using (CheckedListBox list = new CheckedListBox())
+                using (Label hint = new Label())
+                using (Button save = new Button())
+                using (Button cancel = new Button())
+                {
+                    form.Text = "选择要添加到自动检测的应用程序";
+                    form.Width = 650; form.Height = 520; form.StartPosition = FormStartPosition.CenterScreen;
+                    hint.Text = "勾选要监控的程序，点击“保存选择”。取消勾选会停用对应扫描发现项。";
+                    hint.SetBounds(12, 12, 610, 42);
+                    list.SetBounds(12, 60, 610, 370); list.CheckOnClick = true;
+                    foreach (Dictionary<string, object> game in found)
+                    {
+                        string name = Convert.ToString(game.ContainsKey("Name") ? game["Name"] : "未知应用");
+                        string process = Convert.ToString(game.ContainsKey("ProcessName") ? game["ProcessName"] : "");
+                        string path = Convert.ToString(game.ContainsKey("InstallDir") ? game["InstallDir"] : "");
+                        bool enabled = game.ContainsKey("Enabled") && Convert.ToBoolean(game["Enabled"]);
+                        list.Items.Add(new GameChoice(game, name + " [" + process + "] — " + path), enabled);
+                    }
+                    save.Text = "保存选择"; save.SetBounds(402, 440, 100, 30); save.DialogResult = DialogResult.OK;
+                    cancel.Text = "取消"; cancel.SetBounds(512, 440, 100, 30); cancel.DialogResult = DialogResult.Cancel;
+                    form.Controls.Add(hint); form.Controls.Add(list); form.Controls.Add(save); form.Controls.Add(cancel);
+                    form.AcceptButton = save; form.CancelButton = cancel;
+                    if (form.ShowDialog() != DialogResult.OK) return;
+                    for (int i = 0; i < list.Items.Count; i++)
+                    {
+                        GameChoice choice = (GameChoice)list.Items[i];
+                        choice.Game["Enabled"] = list.GetItemChecked(i);
+                    }
+                }
+                string json = serializer.Serialize(rootObject);
+                string temp = configPath + ".tray.tmp";
+                File.WriteAllText(temp, json, new System.Text.UTF8Encoding(true));
+                if (File.Exists(configPath)) File.Replace(temp, configPath, null); else File.Move(temp, configPath);
+                Log("Saved application selection from tray dialog.");
+                notify.BalloonTipTitle = "YAOSHI Auto Mode";
+                notify.BalloonTipText = "应用程序选择已保存，后台监控将自动重新加载名单。";
+                notify.BalloonTipIcon = ToolTipIcon.Info;
+                notify.ShowBalloonTip(2500);
+            }
+            catch (Exception ex)
+            {
+                Log("Could not save discovered application selection: " + ex.Message);
+                MessageBox.Show("读取或保存应用程序名单失败：" + ex.Message, "YAOSHI Auto Mode", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private sealed class GameChoice
+        {
+            public readonly Dictionary<string, object> Game;
+            public readonly string Display;
+            public GameChoice(Dictionary<string, object> game, string display) { Game = game; Display = display; }
+            public override string ToString() { return Display; }
         }
 
         private void InvokeMode(string mode, string label)
@@ -510,9 +599,10 @@ namespace YaoshiAutoMode
         private void UpdateStatus()
         {
             bool running = IsDaemonRunning();
-            statusItem.Text = running ? "\u81ea\u52a8\u68c0\u6d4b\uff1a\u8fd0\u884c\u4e2d" : (paused ? "\u81ea\u52a8\u68c0\u6d4b\uff1a\u5df2\u6682\u505c" : "\u81ea\u52a8\u68c0\u6d4b\uff1a\u672a\u8fd0\u884c");
-            toggleItem.Text = running ? "\u6682\u505c\u81ea\u52a8\u68c0\u6d4b" : "\u542f\u52a8\u81ea\u52a8\u68c0\u6d4b";
-            notify.Text = running ? "YAOSHI Auto Mode - \u68c0\u6d4b\u8fd0\u884c\u4e2d" : "YAOSHI Auto Mode - \u68c0\u6d4b\u5df2\u6682\u505c";
+            if (File.Exists(pausePath)) paused = true;
+            statusItem.Text = paused ? "\u81ea\u52a8\u5207\u6362\uff1a\u5df2\u6682\u505c" : (running ? "\u81ea\u52a8\u5207\u6362\uff1a\u8fd0\u884c\u4e2d" : "\u81ea\u52a8\u5207\u6362\uff1a\u672a\u8fd0\u884c");
+            toggleItem.Text = paused ? "\u6062\u590d\u81ea\u52a8\u5207\u6362" : "\u505c\u6b62\u7a0b\u5e8f (\u6682\u505c\u81ea\u52a8\u5207\u6362)";
+            notify.Text = paused ? "YAOSHI Auto Mode - \u81ea\u52a8\u5207\u6362\u5df2\u6682\u505c" : (running ? "YAOSHI Auto Mode - \u68c0\u6d4b\u8fd0\u884c\u4e2d" : "YAOSHI Auto Mode - \u68c0\u6d4b\u672a\u8fd0\u884c");
         }
 
         private void TimerTick()
