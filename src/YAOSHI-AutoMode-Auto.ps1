@@ -28,6 +28,8 @@ $script:StatePath = Join-Path $script:Root 'runtime-state.json'
 $script:LogDir = Join-Path $script:Root 'logs'
 $script:LogPath = Join-Path $script:LogDir 'auto-mode.log'
 $script:PidPath = Join-Path $script:Root 'daemon.pid'
+$script:PausePath = Join-Path $script:Root 'pause.flag'
+$script:PauseLogged = $false
 $script:PowerShellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $script:LastNoStateAttempt = [datetime]::MinValue
 $script:LastRestoreAttempt = [datetime]::MinValue
@@ -369,6 +371,35 @@ function Invoke-AutomationCycle {
     $script:FirstCycle = $false
 }
 
+function Invoke-PauseGuard {
+    if (-not (Test-Path -LiteralPath $script:PausePath)) {
+        if ($script:PauseLogged) {
+            Write-Log '自动模式切换已恢复。'
+            $script:PauseLogged = $false
+        }
+        return $false
+    }
+
+    if (-not $script:PauseLogged) {
+        Write-Log '检测到托盘暂停请求；正在停止自动切换并安全恢复游戏前模式。'
+        $script:PauseLogged = $true
+    }
+
+    $state = Read-State
+    if ($null -ne $state) {
+        $restoreMode = [string]$state.RestoreMode
+        $currentMode = Get-CurrentMode
+        if ($currentMode -ne $restoreMode) {
+            $target = Convert-ModeCodeToName -Code $restoreMode
+            Write-Log ('暂停前恢复游戏前模式：' + (Convert-ModeCodeToLabel -Code $restoreMode))
+            Set-ModeAndVerify -Mode $target
+        }
+        Remove-State
+        Write-Log '暂停状态已安全处理；自动切换保持暂停。'
+    }
+    return $true
+}
+
 # Prevent duplicate background instances.
 $mutex = New-Object -TypeName System.Threading.Mutex -ArgumentList @($false, 'Local\YAOSHI_AutoMode_Daemon')
 $ownsMutex = $false
@@ -390,7 +421,7 @@ try {
     do {
         try {
             Reload-ConfigIfChanged
-            Invoke-AutomationCycle
+            if (-not (Invoke-PauseGuard)) { Invoke-AutomationCycle }
         }
         catch {
             Write-Log ('本轮检测发生错误：' + $_.Exception.Message) 'ERROR'
