@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added a tray selection dialog to enable or disable applications discovered by the local game-library scan without editing `games.json` manually.
+- Added a tray pause/resume control. Pausing restores any saved pre-game performance mode before suspending automatic switching.
+
+
 ## 1.2.1 - public-source credential boundary
 
 - Removed device-specific MQTT identity extraction from public source.
